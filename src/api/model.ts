@@ -11,9 +11,3 @@ export interface ModelItem {
 
 export const getModelList = () =>
   http.request<ApiResponse<{ items: ModelItem[] }>>("get", "/api/v1/models");
-
-export const getModelDetail = (name: string, version: string) =>
-  http.request<ApiResponse<ModelItem & { schema?: any }>>(
-    "get",
-    `/api/v1/models/${name}/${version}`
-  );

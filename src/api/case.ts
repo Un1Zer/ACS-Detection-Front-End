@@ -114,9 +114,3 @@ export const updateCase = (caseId: string, data: Partial<CreateCaseRequest>) =>
     `/api/v1/cases/${caseId}`,
     { data }
   );
-
-export const getCaseVisualization = (caseId: string) =>
-  http.request<ApiResponse<VisualizationData>>(
-    "get",
-    `/api/v1/cases/${caseId}/visualization`
-  );

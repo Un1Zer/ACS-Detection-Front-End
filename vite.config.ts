@@ -27,8 +27,23 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
       proxy: {
         "/api/v1": {
           target:
-            loadEnv(mode, root).VITE_API_BASE_URL || "http://localhost:8000",
-          changeOrigin: true
+            loadEnv(mode, root).VITE_API_BASE_URL || "https://api.raix2215.top",
+          changeOrigin: true,
+          secure: true
+        },
+        // Health check endpoint (no /api/v1 prefix)
+        "/health": {
+          target:
+            loadEnv(mode, root).VITE_API_BASE_URL || "https://api.raix2215.top",
+          changeOrigin: true,
+          secure: true
+        },
+        // Refresh token endpoint (no /api/v1 prefix)
+        "/refresh-token": {
+          target:
+            loadEnv(mode, root).VITE_API_BASE_URL || "https://api.raix2215.top",
+          changeOrigin: true,
+          secure: true
         }
       },
       // 预热文件以提前转换和缓存结果，降低启动期间的初始页面加载时长并防止转换瀑布

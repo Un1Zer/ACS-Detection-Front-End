@@ -104,9 +104,3 @@ export const getInferenceResult = (taskId: string) =>
     "get",
     `/api/v1/inference/tasks/${taskId}/result`
   );
-
-export const cancelInferenceTask = (taskId: string) =>
-  http.request<ApiResponse<{ task_id: string; task_status: string }>>(
-    "post",
-    `/api/v1/inference/tasks/${taskId}/cancel`
-  );

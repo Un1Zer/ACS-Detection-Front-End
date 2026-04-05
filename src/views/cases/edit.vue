@@ -48,17 +48,21 @@ async function onSubmit() {
 
   submitting.value = true;
   try {
-    const res = await updateCase(caseId, {
+    const payload = {
       patient_info: { ...patientInfo },
       visit_info: { ...visitInfo },
       clinical_features: { ...clinicalFeatures }
-    });
+    };
+    const res = await updateCase(caseId, payload);
     if (res.code === 0) {
       ElMessage.success("病例更新成功");
       router.push(`/cases/${caseId}`);
     } else {
       ElMessage.error(res.message || "更新失败");
     }
+  } catch (err) {
+    console.error("Update error:", err);
+    ElMessage.error("更新失败，请检查网络连接");
   } finally {
     submitting.value = false;
   }
@@ -78,19 +82,30 @@ async function onSubmit() {
       <template #header
         ><span class="font-semibold">患者基本信息</span></template
       >
-      <PatientInfoForm ref="patientFormRef" v-model="patientInfo" />
+      <PatientInfoForm
+        ref="patientFormRef"
+        :model-value="patientInfo"
+        @update:model-value="val => Object.assign(patientInfo, val)"
+      />
     </el-card>
 
     <el-card shadow="never" class="mb-4">
       <template #header><span class="font-semibold">就诊信息</span></template>
-      <VisitInfoForm ref="visitFormRef" v-model="visitInfo" />
+      <VisitInfoForm
+        ref="visitFormRef"
+        :model-value="visitInfo"
+        @update:model-value="val => Object.assign(visitInfo, val)"
+      />
     </el-card>
 
     <el-card shadow="never" class="mb-6">
       <template #header
         ><span class="font-semibold">临床特征（选填）</span></template
       >
-      <ClinicalFeaturesForm v-model="clinicalFeatures" />
+      <ClinicalFeaturesForm
+        :model-value="clinicalFeatures"
+        @update:model-value="val => Object.assign(clinicalFeatures, val)"
+      />
     </el-card>
 
     <div class="flex gap-3">

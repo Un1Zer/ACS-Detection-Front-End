@@ -209,19 +209,39 @@ function initRouter() {
       });
     } else {
       return new Promise(resolve => {
-        getAsyncRoutes().then(({ data }) => {
-          handleAsyncRoutes(cloneDeep(data));
-          storageLocal().setItem(key, data);
-          resolve(router);
-        });
+        getAsyncRoutes()
+          .then(({ data }) => {
+            handleAsyncRoutes(cloneDeep(data));
+            storageLocal().setItem(key, data);
+            resolve(router);
+          })
+          .catch(err => {
+            // 后端未实现动态路由接口，使用空数组（只使用静态路由）
+            console.warn(
+              "Failed to load async routes, using static routes only:",
+              err
+            );
+            handleAsyncRoutes([]);
+            resolve(router);
+          });
       });
     }
   } else {
     return new Promise(resolve => {
-      getAsyncRoutes().then(({ data }) => {
-        handleAsyncRoutes(cloneDeep(data));
-        resolve(router);
-      });
+      getAsyncRoutes()
+        .then(({ data }) => {
+          handleAsyncRoutes(cloneDeep(data));
+          resolve(router);
+        })
+        .catch(err => {
+          // 后端未实现动态路由接口，使用空数组（只使用静态路由）
+          console.warn(
+            "Failed to load async routes, using static routes only:",
+            err
+          );
+          handleAsyncRoutes([]);
+          resolve(router);
+        });
     });
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed } from "vue";
+import { ref, onMounted, onActivated, onBeforeUnmount, computed } from "vue";
 import { ArrowLeft } from "@element-plus/icons-vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
@@ -98,7 +98,12 @@ async function startInference() {
   }
 }
 
-onMounted(loadData);
+onMounted(() => {
+  loadData();
+});
+onActivated(() => {
+  loadData();
+});
 onBeforeUnmount(() => {
   if (inferenceStore.isPolling) inferenceStore.stopPolling();
 });

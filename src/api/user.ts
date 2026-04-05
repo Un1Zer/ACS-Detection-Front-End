@@ -40,7 +40,7 @@ export const getLogin = (data?: object): Promise<UserResult> => {
     .request<any>("post", "/api/v1/auth/login", { data })
     .then((res: any) => {
       if (res?.code === 0 && res?.data?.token) {
-        const { token, expires_in, user } = res.data;
+        const { token, refresh_token, expires_in, user } = res.data;
         const expires = new Date(Date.now() + (expires_in ?? 86400) * 1000);
         return {
           success: true,
@@ -51,7 +51,7 @@ export const getLogin = (data?: object): Promise<UserResult> => {
             roles: user?.role ? [user.role] : ["admin"],
             permissions: user?.permissions ?? [],
             accessToken: token,
-            refreshToken: token,
+            refreshToken: refresh_token || token, // 使用 refresh_token，如果没有则用 token
             expires
           }
         } as UserResult;
@@ -60,7 +60,23 @@ export const getLogin = (data?: object): Promise<UserResult> => {
     });
 };
 
-/** 刷新`token` */
+/** 刷新`token` — 适配后端响应格式 */
 export const refreshTokenApi = (data?: object) => {
-  return http.request<RefreshTokenResult>("post", "/refresh-token", { data });
+  return http
+    .request<any>("post", "/refresh-token", { data })
+    .then((res: any) => {
+      if (res?.code === 0 && res?.data?.token) {
+        const { token, expires_in } = res.data;
+        const expires = new Date(Date.now() + (expires_in ?? 86400) * 1000);
+        return {
+          success: true,
+          data: {
+            accessToken: token,
+            refreshToken: token, // 后端返回的是新token，用作refreshToken
+            expires
+          }
+        } as RefreshTokenResult;
+      }
+      return { success: false, data: null } as any;
+    });
 };

@@ -4,6 +4,25 @@
 
 ---
 
+## 项目状态
+
+### 已完成功能
+
+- ✅ 用户认证与登录
+- ✅ 病例管理（创建、列表、详情、编辑）
+- ✅ 数据上传（文件上传、结构化数据）
+- ✅ 推理任务管理（创建、状态轮询、结果查看）
+- ✅ 报告生成与查看
+- ✅ 系统仪表盘（统计概览、风险分布、趋势图表）
+- ✅ 模型列表查看
+
+### 后端对接状态
+
+- ✅ 已迁移至真实后端 API (`https://api.raix2215.top`)
+- ✅ Mock 服务已禁用（仅保留动态路由和 token 刷新的 mock）
+
+---
+
 ## 技术栈
 
 | 分类      | 技术                       |
@@ -98,15 +117,19 @@ src/
 
 ## 后端对接
 
+### 当前配置
+
+- 后端地址：`https://api.raix2215.top`
+- 开发环境：通过 Vite 代理转发请求
+- 生产环境：直接调用后端 API
+
 ### API 代理规则
 
-开发服务器将 `/api/v1/**` 请求代理到 `VITE_API_BASE_URL`，无需在前端硬编码域名。
+开发服务器将以下请求代理到后端：
 
-```text
-前端请求  GET /api/v1/cases
-  ↓ Vite 代理
-后端收到  GET http://localhost:8000/api/v1/cases
-```
+- `/api/v1/**` → `https://api.raix2215.top/api/v1/**`
+- `/health` → `https://api.raix2215.top/health`
+- `/refresh-token` → `https://api.raix2215.top/refresh-token`
 
 ### 响应格式约定
 
@@ -126,21 +149,20 @@ src/
 - `code !== 0`：业务失败，前端展示 `message` 字段内容
 - HTTP 状态码：业务错误统一返回 200，仅网络/鉴权错误返回 4xx/5xx
 
-详细接口契约见 [API文档.md](./API文档.md)。
+详细接口契约见 [后端需求清单.md](./后端需求清单.md)。
 
 ---
 
 ## Mock 开发模式
 
-开发环境下无需启动后端即可运行。Mock 服务由 `vite-plugin-fake-server` 提供，数据定义在 `mock/acs.ts`。
+Mock 服务已基本禁用，仅保留以下端点的 mock（位于 `mock_dis/` 目录）：
 
-Mock 数据包含：
+- `/get-async-routes` - 动态路由加载（返回空数组，使用静态路由）
+- `/refresh-token` - Token 刷新（适配前端格式）
 
-- 5 条样本病例（CASE001–CASE005），覆盖不同风险等级
-- 推理任务自动推进（模拟 pending → running → success）
-- 仪表盘统计数据
+所有业务 API（病例、推理、仪表盘等）均调用真实后端。
 
-**关闭 Mock**：在 `vite.config.ts` 中将 `fakeServer` 的 `enable` 设为 `false`，并确保后端已启动。
+**注意**：开发时必须确保后端服务可访问，否则页面功能将不可用。
 
 ---
 
@@ -160,16 +182,30 @@ Mock 数据包含：
 
 ---
 
-## 已知待对接功能
+## 开发注意事项
 
-以下功能前端 UI 已完成，需要后端接口支持：
+### 数据加载
 
-| 功能             | 需要的接口                                 |
-| ---------------- | ------------------------------------------ |
-| 病例删除         | `DELETE /api/v1/cases/{caseId}`            |
-| 报告列表         | `GET /api/v1/reports`                      |
-| 推理任务历史列表 | `GET /api/v1/inference/tasks`（带分页）    |
-| 病例可视化数据   | `GET /api/v1/cases/{caseId}/visualization` |
+- 使用 `keepAlive` 的页面必须同时实现 `onMounted` 和 `onActivated` 钩子
+- `onMounted`：首次加载数据
+- `onActivated`：从缓存恢复时重新加载数据
+
+### 错误处理
+
+- 所有 API 调用必须检查 `res.code === 0`
+- 使用 `try-catch` 包裹异步操作
+- 失败时使用 `ElMessage.error()` 提示用户
+
+### 轮询操作
+
+- 使用 Pinia store 管理轮询状态（如 `inference.ts`）
+- 组件卸载时必须清理定时器（`onBeforeUnmount`）
+- 路由切换时必须清理定时器（`onBeforeRouteLeave`）
+
+### 表单编辑
+
+- 使用 `reactive()` 的表单数据，子组件更新时使用 `Object.assign()`
+- 示例：`@update:model-value="(val) => Object.assign(formData, val)"`
 
 ---
 

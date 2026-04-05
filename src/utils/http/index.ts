@@ -10,7 +10,7 @@ import type {
   PureHttpRequestConfig
 } from "./types.d";
 import { stringify } from "qs";
-import { getToken, formatToken } from "@/utils/auth";
+import { getToken, formatToken, removeToken } from "@/utils/auth";
 import { useUserStoreHook } from "@/store/modules/user";
 
 // 相关配置请参考：www.axios-js.com/zh-cn/docs/#axios-request-config-1
@@ -90,6 +90,13 @@ class PureHttp {
                         PureHttp.requests.forEach(cb => cb(token));
                         PureHttp.requests = [];
                       })
+                      .catch(err => {
+                        // Clear queue and redirect to login on refresh failure
+                        console.error("Token refresh failed:", err);
+                        PureHttp.requests = [];
+                        removeToken();
+                        window.location.href = "/login";
+                      })
                       .finally(() => {
                         PureHttp.isRefreshing = false;
                       });
@@ -132,6 +139,15 @@ class PureHttp {
       (error: PureHttpError) => {
         const $error = error;
         $error.isCancelRequest = Axios.isCancel($error);
+
+        // Handle timeout specifically
+        if (
+          error.code === "ECONNABORTED" &&
+          error.message?.includes("timeout")
+        ) {
+          console.error("Request timeout:", error.config?.url);
+        }
+
         // 所有的响应异常 区分来源为取消请求/非取消请求
         return Promise.reject($error);
       }

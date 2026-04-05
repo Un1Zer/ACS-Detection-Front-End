@@ -37,21 +37,42 @@ const granularity = ref<"day" | "week" | "month">("day");
 
 async function loadAll() {
   loading.value = true;
-  const [ov, rd, trend, cases] = await Promise.allSettled([
-    getDashboardOverview(),
-    getRiskDistribution(),
-    getCaseTrend({ granularity: granularity.value }),
-    getCaseList({ page: 1, page_size: 8 })
-  ]);
-  if (ov.status === "fulfilled" && ov.value.code === 0)
-    overview.value = ov.value.data;
-  if (rd.status === "fulfilled" && rd.value.code === 0)
-    riskDistribution.value = rd.value.data.items;
-  if (trend.status === "fulfilled" && trend.value.code === 0)
-    trendItems.value = trend.value.data.items;
-  if (cases.status === "fulfilled" && cases.value.code === 0)
-    recentCases.value = cases.value.data.items;
-  loading.value = false;
+  try {
+    const [ov, rd, trend, cases] = await Promise.allSettled([
+      getDashboardOverview(),
+      getRiskDistribution(),
+      getCaseTrend({ granularity: granularity.value }),
+      getCaseList({ page: 1, page_size: 8 })
+    ]);
+
+    if (ov.status === "fulfilled" && ov.value.code === 0) {
+      overview.value = ov.value.data;
+    } else if (ov.status === "rejected") {
+      console.error("Failed to load overview:", ov.reason);
+    }
+
+    if (rd.status === "fulfilled" && rd.value.code === 0) {
+      riskDistribution.value = rd.value.data.items;
+    } else if (rd.status === "rejected") {
+      console.error("Failed to load risk distribution:", rd.reason);
+    }
+
+    if (trend.status === "fulfilled" && trend.value.code === 0) {
+      trendItems.value = trend.value.data.items;
+    } else if (trend.status === "rejected") {
+      console.error("Failed to load case trend:", trend.reason);
+    }
+
+    if (cases.status === "fulfilled" && cases.value.code === 0) {
+      recentCases.value = cases.value.data.items;
+    } else if (cases.status === "rejected") {
+      console.error("Failed to load recent cases:", cases.reason);
+    }
+  } catch (err) {
+    console.error("Dashboard load error:", err);
+  } finally {
+    loading.value = false;
+  }
 }
 
 async function handleGranularityChange(val: "day" | "week" | "month") {
